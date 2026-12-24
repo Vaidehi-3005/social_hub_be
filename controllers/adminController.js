@@ -318,9 +318,78 @@ async function getAllAdminEvents(req, res, next) {
   }
 }
 
+async function getAllAdminCampaigns(req, res, next) {
+  try {
+    const whereClauses = [];
+    const params = [];
+
+    if (req.query.clientId !== undefined && req.query.clientId !== '') {
+      const clientId = parsePositiveInt(req.query.clientId);
+      if (!clientId) {
+        return res.status(400).json({ error: 'Invalid clientId filter.' });
+      }
+      whereClauses.push('cp.clientId = ?');
+      params.push(clientId);
+    }
+
+    const whereSql = whereClauses.length ? `WHERE ${whereClauses.join(' AND ')}` : '';
+
+    const [rows] = await pool.query(
+      `
+      SELECT
+        cp.id,
+        cp.clientId,
+        c.name AS clientName,
+        cp.title,
+        cp.budget,
+        cp.objective,
+        cp.cta,
+        cp.duration,
+        DATE_FORMAT(cp.startDate, '%Y-%m-%d') AS startDate,
+        DATE_FORMAT(cp.endDate, '%Y-%m-%d') AS endDate,
+        cp.platform,
+        cp.status,
+        cp.notes,
+        cp.link,
+        cp.createdAt,
+        cp.updatedAt
+      FROM \`Campaign\` cp
+      INNER JOIN \`Client\` c ON c.id = cp.clientId
+      ${whereSql}
+      ORDER BY cp.startDate ASC, cp.id ASC
+      `,
+      params
+    );
+
+    const serialized = rows.map((row) => ({
+      id: row.id,
+      clientId: row.clientId,
+      clientName: row.clientName,
+      title: row.title,
+      budget: row.budget || null,
+      objective: row.objective || null,
+      cta: row.cta || null,
+      duration: row.duration || null,
+      startDate: row.startDate ? fromDbDate(row.startDate) : null,
+      endDate: row.endDate ? fromDbDate(row.endDate) : null,
+      platform: row.platform || null,
+      status: row.status,
+      notes: row.notes || null,
+      link: row.link || null,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    }));
+
+    return res.json(serialized);
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   loginAdmin,
   getAdminMe,
   updateAdminProfile,
   getAllAdminEvents,
+  getAllAdminCampaigns,
 };
