@@ -39,6 +39,25 @@ async function ensureClientAuthColumns(connection, dbName) {
   }
 }
 
+async function ensureEventConceptColumn(connection, dbName) {
+  const [cols] = await connection.query(
+    `
+    SELECT COLUMN_NAME
+    FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'Event'
+    `,
+    [dbName]
+  );
+  const existing = new Set(cols.map((c) => c.COLUMN_NAME));
+
+  if (!existing.has('concept')) {
+    await connection.query(
+      'ALTER TABLE `Event` ADD COLUMN `concept` TEXT NULL AFTER `title`'
+    );
+    console.log('Added Event.concept column.');
+  }
+}
+
 async function runMigration() {
   const schemaPath = path.join(__dirname, 'schema.sql');
   const sql = fs.readFileSync(schemaPath, 'utf8');
@@ -54,6 +73,7 @@ async function runMigration() {
   try {
     await connection.query(sql);
     await ensureClientAuthColumns(connection, config.database);
+    await ensureEventConceptColumn(connection, config.database);
     console.log('Migration complete: Client, Event, Campaign, and Admin tables are ready.');
     await ensureInitialAdmin(connection);
   } finally {

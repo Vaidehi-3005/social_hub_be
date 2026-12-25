@@ -7,7 +7,10 @@ const {
   deleteClient,
   renewClient,
 } = require('../controllers/clientController');
-const { createEvent } = require('../controllers/eventController');
+const {
+  createEvent,
+  bulkCreateEvents,
+} = require('../controllers/eventController');
 const {
   getCampaignsByClient,
   createCampaign,
@@ -26,6 +29,7 @@ router.get('/:id', getClientById);
 router.put('/:id', updateClient);
 router.post('/:id/renew', renewClient);
 router.delete('/:id', deleteClient);
+router.post('/:id/events/bulk', bulkCreateEvents);
 router.post('/:id/events', createEvent);
 router.get('/:id/campaigns', getCampaignsByClient);
 router.post('/:id/campaigns', createCampaign);

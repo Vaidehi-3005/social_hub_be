@@ -153,6 +153,7 @@ async function getClientPortal(req, res, next) {
           type,
           customName,
           title,
+          concept,
           notes,
           link,
           status,
