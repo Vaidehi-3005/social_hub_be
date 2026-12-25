@@ -98,7 +98,8 @@ function validateClientPayload(body = {}) {
   };
 }
 
-function validateEventPayload(body = {}, clientRange, existing = null) {
+function validateEventPayload(body = {}, clientRange, existing = null, options = {}) {
+  const { requireConcept = false } = options;
   const errors = {};
 
   const date =
@@ -160,6 +161,16 @@ function validateEventPayload(body = {}, clientRange, existing = null) {
     errors.title = 'Title is required.';
   }
 
+  const rawConcept =
+    body.concept !== undefined ? body.concept : existing ? existing.concept : null;
+  const concept =
+    typeof rawConcept === 'string' && rawConcept.trim() !== ''
+      ? rawConcept.trim()
+      : null;
+  if (requireConcept && !concept) {
+    errors.concept = 'Concept is required.';
+  }
+
   const rawNotes =
     body.notes !== undefined ? body.notes : existing ? existing.notes : null;
   const notes =
@@ -175,7 +186,9 @@ function validateEventPayload(body = {}, clientRange, existing = null) {
       : null;
 
   const rawStatus =
-    body.status !== undefined
+    body.status !== undefined &&
+    body.status !== null &&
+    !(typeof body.status === 'string' && body.status.trim() === '')
       ? body.status
       : existing
         ? existing.status
@@ -197,6 +210,7 @@ function validateEventPayload(body = {}, clientRange, existing = null) {
           type,
           customName,
           title,
+          concept,
           notes,
           link,
           status,
